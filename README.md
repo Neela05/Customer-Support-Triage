@@ -83,8 +83,6 @@ This workflow sends emails to real customers automatically. A few things worth c
 ```
 .
 ├── README.md
-├── LICENSE
-├── .gitignore
 └── workflow/
     └── customer-support-triage.json
 ```
