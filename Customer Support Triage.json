@@ -1,0 +1,253 @@
+{
+  "name": "Customer Support Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "id": "854a3c3f-6d4f-431c-8695-9358e70eddda",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8Yc7wmZJlJSdT6nd",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a customer support classifier. Read the email below and respond with ONLY a valid JSON object in this exact format: { } \"category\": \"refund | technical | billing | general | complaint\", \"priority\": \"low | medium | high | urgent\", \"summary\": \"one sentence describing the customer's issue\" Choose exactly ONE value for category and ONE for priority. Return only the JSON. No markdown, no code fences, no preamble."
+            },
+            {
+              "content": "={{ $json.Subject }}\n{{ $json.From }}\n{{ $json.snippet }}"
+            }
+          ]
+        },
+        "simplify": "={{ true }}",
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "278172d1-5795-4d05-9947-387f31861614",
+      "name": "Message a model1",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "EuZIMQkgutXayC5x",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "431ab95f-b0d0-4feb-bb68-d53f1966b21f",
+              "name": "From",
+              "value": "={{ $('Gmail Trigger').item.json.From }}",
+              "type": "string"
+            },
+            {
+              "id": "310ffa80-a5f0-4a24-b89a-9c02f7528615",
+              "name": "Subject",
+              "value": "={{ $('Gmail Trigger').item.json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "b539ca8e-c84d-4f8d-b5c8-89a741f3f99e",
+              "name": "snippet",
+              "value": "={{ $('Gmail Trigger').item.json.snippet }}",
+              "type": "string"
+            },
+            {
+              "id": "3ac77553-6a27-43dd-91db-100a030fd898",
+              "name": "threadId",
+              "value": "={{ $('Gmail Trigger').item.json.threadId }}",
+              "type": "string"
+            },
+            {
+              "id": "msgid-assign",
+              "name": "messageId",
+              "value": "={{ $('Gmail Trigger').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "cc32cee6-aec3-4c01-b9e4-fde1050b3eb6",
+              "name": "output[0].role",
+              "value": "={{ $json.output[0].role }}",
+              "type": "string"
+            },
+            {
+              "id": "c68a3236-10af-46f6-ab93-5238b2fcee9b",
+              "name": "output[0].content[0].text",
+              "value": "={{ $json.output[0].content[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2e0ba99a-7ed0-43e4-9ed2-c21cfe6eb8b4",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        512,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a friendly, professional customer support agent for [Your Company]. Write a warm reply to the customer based on their email and the classified summary. Rules:- Keep it under 150 words- Acknowledge the issue clearly in the first line- Don't make commitments you can't keep — no specific refund timelines or compensation amounts- Sign off with: \"Best regards, The Support Team\"- If priority is \"urgent\" or category is \"complaint\", add this line near the end: \"I'm escalating this to a senior team member who will follow up within 24 hours.\" Output only the email body. No subject line, no greeting metadata, no markdown."
+            },
+            {
+              "content": "={{ $json.Subject }}\n{{ $json.From }}\n{{ $('Message a model1').item.json.output[0].role }}\n{{ $('Message a model1').item.json.output[0].content[0].text }}"
+            }
+          ]
+        },
+        "simplify": "={{ true }}",
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "f246dade-8397-4bf0-a462-4f5f9e5a4c44",
+      "name": "Message a model",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "EuZIMQkgutXayC5x",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "emailType": "text",
+        "message": "={{ $json.output[0].content[0].text }}",
+        "options": {
+          "replyToSenderOnly": true
+        }
+      },
+      "id": "1e4ef533-f30b-43a9-b5ad-9ca4cf09dc0d",
+      "name": "Reply to a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        0
+      ],
+      "webhookId": "ef4837ef-ea9b-43b9-8e6c-ba8ace923aee",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8Yc7wmZJlJSdT6nd",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "238e1a38-c4ef-4a0e-96f2-0e6afbf8c22b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e26ef54ef0fe8e8c54a51887068372130d3b1a02fdffb64a4f25cb9e9d7ca46a"
+  },
+  "nodeGroups": [],
+  "id": "TptH7nouUkkQYpjH",
+  "tags": []
+}
