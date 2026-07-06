@@ -87,7 +87,4 @@ This workflow sends emails to real customers automatically. A few things worth c
     └── customer-support-triage.json
 ```
 
-## Security
-
-No credentials are stored in the exported workflow — only credential **references** (IDs/names). You'll wire up your own Gmail and OpenAI credentials inside n8n after import. Never commit real API keys or OAuth secrets to this repository.
 
